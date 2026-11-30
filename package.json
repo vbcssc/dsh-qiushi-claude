@@ -1,0 +1,42 @@
+{
+  "name": "dsh-qiushi-claude",
+  "version": "0.1.0",
+  "private": true,
+  "description": "求是模式的 Claude 版：求是的 persona、方法论、crew 与原生工具列表之上，13 个核心工具改用 Claude Code 风格的中文描述，9 段 tool:* 提示词章节随之置空；压缩仍用求是的累积式引擎。",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "dsh-claude": "link:../dsh-claude"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-system-prompt": ">=0.2.2-rc.1 <0.3.0-0",
+    "dsh-qiushi": "*",
+    "dsh-zcode": "*"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "preset": "node scripts/make-preset.mjs",
+    "check": "node scripts/check-patch.mjs",
+    "unit": "node scripts/unit-shadow.mjs",
+    "verify": "node scripts/make-preset.mjs && node scripts/check-patch.mjs && node scripts/unit-shadow.mjs"
+  }
+}

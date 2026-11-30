@@ -1,0 +1,4 @@
+node_modules/
+*.bak-*
+scripts/.neg*.mjs
+scripts/.claude-test.mjs
