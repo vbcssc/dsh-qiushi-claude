@@ -17,7 +17,8 @@
 #    的指引已被工具描述取代。这与 `dsh-claude` 用的是同一个引擎
 #    （`dsh-claude/shadow`），只是预设 id 不同。
 #
-# 压缩仍用求是的累积式引擎（compaction-accumulative），不换 Claude 的九段式。
+# 压缩仍用求是的累积式引擎（compaction-accumulative），保留多 checkpoint 累积；
+# 摘要提示词用该引擎的默认档，即 Claude Code 的九段式。
 #
 # `code_search` 的插件由 profile 的 bundle 层全局提供，所有预设共享，所以不写进
 # 这里；本包只接管它的描述，插件没装时那个 builder 找不到基定义，静默跳过。
@@ -28,7 +29,7 @@
         id: qiushi-claude
         order: 8
         name: '求是 · Claude 版'
-        description: '求是模式 + Claude Code 风格工具描述：求是的 persona、方法论、crew 与原生工具列表不变，13 个核心工具改用 Claude Code 的中文描述，9 段 tool:* 提示词章节随之置空；上下文压缩沿用求是的累积式引擎。'
+        description: '求是模式 + Claude Code 风格工具描述：求是的 persona、方法论、crew 与原生工具列表不变，13 个核心工具改用 Claude Code 的中文描述，9 段 tool:* 提示词章节随之置空；上下文压缩沿用求是的累积式引擎（多 checkpoint 累积），摘要提示词用 Claude Code 的九段式。'
         plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'

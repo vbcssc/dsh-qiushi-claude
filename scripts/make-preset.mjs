@@ -22,8 +22,8 @@
  * 4. 追加本包的消隐行 `qiushi-claude-shadow`，它把 13 个工具的中文描述与
  *    9 段 `tool:*` 章节的处置挂到 `agent.ctx` 子作用域。
  *
- * 压缩仍然用求是的累积式引擎（`compaction-accumulative`）：本包只改工具描述，
- * 不换压缩。
+ * 压缩仍用求是的累积式引擎（`compaction-accumulative`），保留多 checkpoint 累积；
+ * 摘要提示词则由该引擎的默认档提供（Claude Code 的九段式）。本包只改工具描述。
  * @module dsh-qiushi-claude/scripts/make-preset
  */
 
@@ -40,7 +40,7 @@ export const PRESET = {
   // 求是是 7（dsh-zcode 6 + 1），本包排在它之后。
   order: 8,
   name: '求是 · Claude 版',
-  description: '求是模式 + Claude Code 风格工具描述：求是的 persona、方法论、crew 与原生工具列表不变，13 个核心工具改用 Claude Code 的中文描述，9 段 tool:* 提示词章节随之置空；上下文压缩沿用求是的累积式引擎。',
+  description: '求是模式 + Claude Code 风格工具描述：求是的 persona、方法论、crew 与原生工具列表不变，13 个核心工具改用 Claude Code 的中文描述，9 段 tool:* 提示词章节随之置空；上下文压缩沿用求是的累积式引擎（多 checkpoint 累积），摘要提示词用 Claude Code 的九段式。',
 }
 
 /** 上游（求是）的预设身份，派生时必须逐字匹配。 */
@@ -254,7 +254,8 @@ export function replaceHeader(text) {
     '#    的指引已被工具描述取代。这与 `dsh-claude` 用的是同一个引擎',
     '#    （`dsh-claude/shadow`），只是预设 id 不同。',
     '#',
-    '# 压缩仍用求是的累积式引擎（compaction-accumulative），不换 Claude 的九段式。',
+    '# 压缩仍用求是的累积式引擎（compaction-accumulative），保留多 checkpoint 累积；',
+    '# 摘要提示词用该引擎的默认档，即 Claude Code 的九段式。',
     '#',
     '# `code_search` 的插件由 profile 的 bundle 层全局提供，所有预设共享，所以不写进',
     '# 这里；本包只接管它的描述，插件没装时那个 builder 找不到基定义，静默跳过。',
