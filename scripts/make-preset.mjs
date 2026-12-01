@@ -264,6 +264,35 @@ export function replaceHeader(text) {
   return header + text.slice(at)
 }
 
+/** 上游压缩组里的固定行，作为注入锚点。 */
+const MAX_CHECKPOINTS_ROW = '                  maxCheckpoints: 4\n'
+
+/** 本预设选用的摘要提示词档位。 */
+const SUMMARY_DETAIL_ROW = '                  summaryDetail: claude-zh\n'
+
+
+/**
+ * 让本项目选用的压缩提示词语言生效。
+ *
+ * 上游 `dsh-qiushi` 的压缩行只写 `accumulationRatio` 与 `maxCheckpoints`，`summaryDetail`
+ * 取插件默认值（中文）。英文预设必须显式选英文版，否则 `dsh-qiushi-claude-en` 的摘要
+ * 会莫名其妙地变成中文 —— 与它「全英文」的定位冲突。
+ * @param text - patch 全文。
+ * @returns 多一行 `summaryDetail` 的 patch。
+ * @throws 锚点找不到或出现多次时。
+ */
+export function selectSummaryLanguage(text) {
+  const at = text.indexOf(MAX_CHECKPOINTS_ROW)
+  if (at === -1) throw new Error('压缩组的 maxCheckpoints 行找不到，上游布局已变')
+  if (text.indexOf(MAX_CHECKPOINTS_ROW, at + 1) !== -1) throw new Error('maxCheckpoints 行出现多次')
+  const patched = text.slice(0, at) + SUMMARY_DETAIL_ROW + text.slice(at)
+  // 折回：把新行摘掉必须逐字节还原输入。
+  if (patched.slice(0, at) + patched.slice(at + SUMMARY_DETAIL_ROW.length) !== text) {
+    throw new Error('注入 summaryDetail 触及了该行之外的字节')
+  }
+  return patched
+}
+
 /**
  * 渲染完整 patch。
  * @param source - 上游 patch 全文。
@@ -274,8 +303,10 @@ export function render(source) {
     appendShadowRow(
       dropShellHintRow(
         enableFsSearchRow(
-          renamePresetLabels(
-            renamePreset(source),
+          selectSummaryLanguage(
+            renamePresetLabels(
+              renamePreset(source),
+            ),
           ),
         ),
       ),
