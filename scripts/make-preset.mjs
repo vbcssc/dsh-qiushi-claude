@@ -268,24 +268,35 @@ export function replaceHeader(text) {
   return header + text.slice(at)
 }
 
-/** 上游压缩组里的固定行，作为注入锚点。 */
+/** 上游压缩组里的固定行，作为插入锚点（上游没有 `summaryDetail` 时用）。 */
 const MAX_CHECKPOINTS_ROW = '                  maxCheckpoints: 4\n'
 
 /** 本预设选用的摘要提示词档位。 */
-const SUMMARY_DETAIL_ROW = '                  summaryDetail: claude-zh\n'
+const SUMMARY_DETAIL_ROW = '                  summaryDetail: claude-zh-chain\n'
 
+/** 上游可能已经写下的 `summaryDetail` 行，任意取值。 */
+const SUMMARY_DETAIL_ANY = /^ {18}summaryDetail: [^\n]*\n/gm
 
 /**
  * 让本项目选用的压缩提示词语言生效。
  *
- * 上游 `dsh-qiushi` 的压缩行只写 `accumulationRatio` 与 `maxCheckpoints`，`summaryDetail`
- * 取插件默认值（中文）。英文预设必须显式选英文版，否则 `dsh-qiushi-claude-en` 的摘要
- * 会莫名其妙地变成中文 —— 与它「全英文」的定位冲突。
+ * 上游压缩组现在会自带 `summaryDetail: claude-zh-chain`（见 `dsh-zcode` 的
+ * `COMPACTION_ENGINE_ROW`）。因此这里必须**替换**那一行，而不是再插一行：两行同名键
+ * 在 YAML 里是重复键，解析结果取决于实现，最坏情况是英文预设悄悄用上中文提示词。
+ * 上游没有这一行时才按 `maxCheckpoints` 之后插入，保持对旧上游的兼容。
  * @param text - patch 全文。
- * @returns 多一行 `summaryDetail` 的 patch。
- * @throws 锚点找不到或出现多次时。
+ * @returns 选好档位的 patch。
+ * @throws 同名行出现多次时。
  */
 export function selectSummaryLanguage(text) {
+  const found = [...text.matchAll(SUMMARY_DETAIL_ANY)]
+  if (found.length > 1) throw new Error('summaryDetail 行出现多次，上游布局已变')
+  if (found.length === 1) {
+    const existing = found[0][0]
+    if (existing === SUMMARY_DETAIL_ROW) return text
+    // 整体替换那一行：`existing` 是整行原文，替换不会碰到相邻字节。
+    return text.replace(existing, SUMMARY_DETAIL_ROW)
+  }
   const at = text.indexOf(MAX_CHECKPOINTS_ROW)
   if (at === -1) throw new Error('压缩组的 maxCheckpoints 行找不到，上游布局已变')
   if (text.indexOf(MAX_CHECKPOINTS_ROW, at + 1) !== -1) throw new Error('maxCheckpoints 行出现多次')

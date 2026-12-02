@@ -310,7 +310,7 @@
                 name: 'dsh-compaction-accumulative'
                 config:
                   accumulationRatio: 0.15
-                  summaryDetail: claude-zh
+                  summaryDetail: claude-zh-chain
                   maxCheckpoints: 4
               - id: tool-result-pruner
                 name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
