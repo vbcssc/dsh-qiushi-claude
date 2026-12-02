@@ -7,7 +7,7 @@
  *
  * - **persona / 方法论 / crew / 工具行**：来自 `dsh-qiushi/cordis.patch.yml`，
  *   由生成器整份派生，本文件不碰。
- * - **13 个工具描述 + 9 段 `tool:*` 章节处置**：来自 `dsh-claude` 的
+ * - **14 个工具描述 + 10 段 `tool:*` 章节处置**：来自 `dsh-claude` 的
  *   `tool-descriptions.js` 与 `shadow.js`，此处只把 `presetId` 换成
  *   `qiushi-claude`。文案与引擎只有一份，改 `dsh-claude` 即两边同步。
  * - **压缩**：沿用求是的累积式引擎（`compaction-accumulative`），不换成

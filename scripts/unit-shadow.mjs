@@ -112,7 +112,10 @@ check(
   JSON.stringify(names) === JSON.stringify(expected),
   `注册的工具集不符\n  期望: ${expected.join(',')}\n  实际: ${names.join(',')}`,
 );
-check(registered.length === 13, `应注册 13 个工具（14 个 builder 里 write 让出），实际 ${registered.length}`);
+check(
+  registered.length === expected.length,
+  `应注册 ${expected.length} 个工具（${Object.keys(TOOL_DESCRIPTION_BUILDERS).length} 个 builder 里 write 让出），实际 ${registered.length}`,
+);
 
 for (const record of registered) {
   check(
@@ -129,7 +132,7 @@ check(
   JSON.stringify(sectionNames) === JSON.stringify(expectedSections),
   `章节集不符\n  期望: ${expectedSections.join(',')}\n  实际: ${sectionNames.join(',')}`,
 );
-check(sections.length === 9, `应处理 9 段章节，实际 ${sections.length}`);
+check(sections.length === expectedSections.length, `应处理 ${expectedSections.length} 段章节，实际 ${sections.length}`);
 
 // 除 tool:write 外都必须置空（空文本在渲染时被丢弃）。
 for (const section of sections) {
@@ -148,5 +151,5 @@ if (failures.length > 0) {
 
 console.log('PASS');
 console.log(`  工具: ${registered.length} 个（write 让给 dsh-write-eol）`);
-console.log(`  章节: ${sections.length} 段（8 段置空 + tool:write 保留中文指引）`);
+console.log(`  章节: ${sections.length} 段（${sections.filter((s) => s.text === '').length} 段置空 + tool:write 保留中文指引）`);
 console.log(`  描述样本 bash: ${registered.find((r) => r.name === 'bash').description.slice(0, 60)}...`);
