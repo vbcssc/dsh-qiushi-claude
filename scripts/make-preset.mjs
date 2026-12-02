@@ -241,15 +241,19 @@ export function replaceHeader(text) {
     '#   persona / 方法论 / crew / 工具行 : dsh-qiushi/cordis.patch.yml（上游成品，不改）',
     '#   13 个工具描述与章节处置            : dsh-claude/tool-descriptions.js（引用，不复制）',
     '#',
-    '# 相对求是预设，只有三处增量：',
+    '# 相对求是预设，只有四处增量：',
     '#',
     '# 1. 预设身份换成 qiushi-claude，order 排到求是之后。',
     '#',
-    '# 2. 摘掉 `zcode-shell-hint`：它在 system-prompt/assemble 里把 `tool:bash` 章节',
+    '# 2. persona 末尾追加三条证据纪律（引用工具结果必须指名、`Anyway` 是危险词、',
+    '#    矛盾必须被消解）。文字来自 2026-11-29 的一次真实误配事故，见',
+    '#    EVIDENCE_DISCIPLINE。',
+    '#',
+    '# 3. 摘掉 `zcode-shell-hint`：它在 system-prompt/assemble 里把 `tool:bash` 章节',
     '#    改写成固定英文常量，会盖掉本案的置空与中文描述。它修正的那句话（只有非零',
     '#    退出才产生 `[exit code: N]`）已折进 BASH_DESCRIPTION，摘掉不丢信息。',
     '#',
-    '# 3. 追加 `qiushi-claude-shadow`：在 agent.ctx 子作用域里把 13 个工具的英文描述',
+    '# 4. 追加 `qiushi-claude-shadow`：在 agent.ctx 子作用域里把 13 个工具的英文描述',
     '#    换成 Claude Code 风格的中文描述，同时把 9 段 `tool:*` 章节置空 —— 那些章节',
     '#    的指引已被工具描述取代。这与 `dsh-claude` 用的是同一个引擎',
     '#    （`dsh-claude/shadow`），只是预设 id 不同。',
@@ -294,6 +298,68 @@ export function selectSummaryLanguage(text) {
 }
 
 /**
+ * 追加到 persona 末尾的三条证据纪律。
+ *
+ * 文字来自一次真实事故（2026-11-29 `session-c4230342` turn 11 step 30）：把两个
+ * 文件的报错误配到第三个文件头上，为虚构的矛盾推演一整段，最后用 `Anyway` 收尾。
+ * 三条按「判据 → 事故」写，不写抽象原则 —— 这类纪律只有在能被当场判定时才生效。
+ *
+ * 放在 persona 而不是新开一个 `tool:*` 章节：它管的是推理与汇报，不是某个工具的
+ * 用法，挂到工具章节下会被「工具描述优先」的读者跳过。
+ */
+export const EVIDENCE_DISCIPLINE = [
+  '# 引用工具结果时必须指名',
+  '',
+  '**推理里说「报错说 X」「失败了」「返回了 Y」时，必须在同一句里说出是哪一次调用的结果——工具名 + 那次调用的关键参数，或者它在对话里独有的内容。说不出，就是你在凭记忆复述，先回去查原始结果，不许拿它当推理前提。**',
+  '',
+  '**判据**：推理或回复出现 `reported "…"`、`报错说`、`返回了`、`失败了`、`超时了` 之类对工具结果的描述，而同 turn 里找不到能对上的一条结果 ⇒ 立即停下，回查。',
+  '',
+  '**事故**：2026-11-29 00:35，诺基亚 RK3562 文档收尾（`session-c4230342` turn 11 step 30）。同 turn 三次 edit：step 21 改 `RK3562-教训-烧录与启动.md` **成功无报错**；step 24 改 `经验教训.md`、step 27 改 `RK3562-显示初始化移交内核.md` 各报一条「没有推送到远端」。到 step 30 核对 md5 时，推理写成 *"the edit tool\'s writeback tried to push and reported \'not pushed\'"*——把**别的两个文件**的报错误记到了这个文件头上，凭空造出一个「报错说没推，可远端却一致」的矛盾，为它推演了一整段，最后用 `Anyway` 压过去。结论碰巧对（该文件早推成功了），证据链是假的。',
+  '',
+  '# `Anyway` / `反正` 是危险词',
+  '',
+  '**这两个词出现在推理里，八成表示你面前有个没解决的矛盾，你决定先往下走。看到自己写出它们，先回头找那句矛盾的上一句，把矛盾登记下来，再决定要不要继续。**',
+  '',
+  '**判据**：推理中出现 `Anyway`、`反正`、`不管怎样`、`总之`、`先不管`、`Regardless` 时，它前面 300 字内如果存在两个互相打架的观测或两个未检验的猜测 ⇒ 不许直接过渡到结论，改为写一行：`矛盾：A 说 X，B 说 Y`，再写一行：`区分性检验：<一条能判定谁对的具体命令>`。',
+  '',
+  '**事故**：同上一案例。`Anyway: remote == local == aa438011 means the content is already in sync` 的前一句正是 *"Hmm, but the local worktree == remote"*——矛盾已经摆在那里了，`Anyway` 把它盖掉。',
+  '',
+  '# 矛盾要被消解，不能被绕过',
+  '',
+  '**两个证据互相打架时，只能做两件事：跑一条能区分它们的检验，或者把两边都写进输出、明确说这里不能定论。不许凭「碰巧一致」「也许是这样」「大概是」选一边。**',
+  '',
+  '**判据**：输出里出现单一因果断言（「说明……」「因此……」「根因是……」），而同一 turn 的推理中存在与之冲突、且未被检验的观测 ⇒ 视为未消解矛盾。',
+  '',
+  '**"区分性检验"的合格标准**：它跑完后，只能有一个假设成立。`md5 一致` 合格（要么同一个文件，要么不是）；`看起来没问题` 不合格。',
+].join('\n')
+
+/**
+ * 把 {@link EVIDENCE_DISCIPLINE} 接到 persona 末尾。
+ *
+ * 锚点是 `agent-instructions` 行 —— persona 是预设的第一个插件行，它之后就是它。
+ * 只认这一行而不认 persona 最后一段：最后一段的措辞会随上游 persona 修改而变，
+ * 拿它当锚点会让上游一次编辑就让本包生成失败。
+ * @param text - patch 全文。
+ * @returns persona 末尾多出三条纪律的 patch。
+ * @throws 锚点找不到、出现多次，或折回不一致时。
+ */
+export function appendEvidenceDiscipline(text) {
+  const anchor = '          - id: agent-instructions\n'
+  const at = text.indexOf(anchor)
+  if (at === -1) throw new Error('agent-instructions 行锚点找不到')
+  if (text.indexOf(anchor, at + 1) !== -1) throw new Error('agent-instructions 行出现多次')
+  const indented = '                \n' + EVIDENCE_DISCIPLINE
+    .split('\n')
+    .map((line) => (line.length === 0 ? '                ' : '                ' + line))
+    .join('\n') + '\n'
+  const patched = text.slice(0, at) + indented + text.slice(at)
+  if (patched.slice(0, at) + patched.slice(at + indented.length) !== text) {
+    throw new Error('追加证据纪律触及了插入点之外的字节')
+  }
+  return patched
+}
+
+/**
  * 渲染完整 patch。
  * @param source - 上游 patch 全文。
  * @returns 本案的 patch 全文。
@@ -305,7 +371,9 @@ export function render(source) {
         enableFsSearchRow(
           selectSummaryLanguage(
             renamePresetLabels(
-              renamePreset(source),
+              appendEvidenceDiscipline(
+                renamePreset(source),
+              ),
             ),
           ),
         ),

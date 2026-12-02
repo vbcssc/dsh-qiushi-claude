@@ -72,6 +72,27 @@ check(!text.includes('dsh-claude/compaction'), '不应挂 Claude 的九段式压
 check(text.includes("name: 'dsh-tool-python'"), 'tool-python 行应存在')
 check(text.includes("name: 'dsh-qiushi/python-guard'"), 'python-guard 行应存在')
 
+// 9. 三条证据纪律必须落在 persona 块里（缩进 16），而不是别处
+const personaBlock = text.slice(
+  text.indexOf('              prefix: |-\n'),
+  text.indexOf('\n          - id: agent-instructions\n'),
+)
+const DISCIPLINE_HEADINGS = [
+  '# 引用工具结果时必须指名',
+  '# `Anyway` / `反正` 是危险词',
+  '# 矛盾要被消解，不能被绕过',
+]
+for (const heading of DISCIPLINE_HEADINGS) {
+  check(personaBlock.includes('                ' + heading + '\n'),
+    `persona 里缺少纪律标题「${heading}」`)
+}
+const firstHeadingAt = personaBlock.indexOf(DISCIPLINE_HEADINGS[0])
+check(firstHeadingAt > personaBlock.length / 2,
+  '证据纪律应接在 persona 末尾，而不是插在 persona 前半段')
+check(personaBlock.indexOf(DISCIPLINE_HEADINGS[1]) > firstHeadingAt
+  && personaBlock.indexOf(DISCIPLINE_HEADINGS[2]) > personaBlock.indexOf(DISCIPLINE_HEADINGS[1]),
+  '三条证据纪律应保持原有顺序')
+
 if (deadlines.length > 0) {
   console.error('FAIL — cordis.patch.yml 不满足约定：')
   for (const message of deadlines) console.error(' -', message)
