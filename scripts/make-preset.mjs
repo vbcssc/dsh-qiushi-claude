@@ -19,8 +19,8 @@
  *    已经折进 `dsh-claude/tool-descriptions.js` 的 `BASH_DESCRIPTION`，
  *    所以摘掉不丢信息。
  *
- * 4. 追加本包的消隐行 `qiushi-claude-shadow`，它把 13 个工具的中文描述与
- *    9 段 `tool:*` 章节的处置挂到 `agent.ctx` 子作用域。
+ * 4. 追加本包的消隐行 `qiushi-claude-shadow`，它把 12 个工具的中文描述与
+ *    8 段 `tool:*` 章节的处置挂到 `agent.ctx` 子作用域。
  *
  * 压缩仍用求是的累积式引擎（`compaction-accumulative`），保留多 checkpoint 累积；
  * 摘要提示词则由该引擎的默认档提供（Claude Code 的九段式）。本包只改工具描述。
@@ -58,20 +58,6 @@ export const SHADOW_MODULE = 'dsh-qiushi-claude'
 const SHELL_HINT_ROW = [
   '          - id: zcode-shell-hint',
   "            name: 'dsh-zcode-mode/shell-hint'",
-].join('\n')
-
-/** 求是把 `tool-fs-search` 关掉了；本案要开，所以这两行（name + disabled）要换掉。 */
-const FS_SEARCH_GATED = [
-  '          - id: tool-fs-search',
-  "            name: '@deepseek-ai/dsh-tool-fs-search'",
-  '            disabled: true',
-  '            config:',
-].join('\n')
-
-const FS_SEARCH_ENABLED = [
-  '          - id: tool-fs-search',
-  "            name: '@deepseek-ai/dsh-tool-fs-search'",
-  '            config:',
 ].join('\n')
 
 /**
@@ -152,29 +138,6 @@ export function renamePresetLabels(text) {
   const descEnd = out.indexOf('\n', descStart)
   out = out.slice(0, descStart) + "        description: '" + PRESET.description + "'" + out.slice(descEnd)
   return out
-}
-
-/**
- * 启用 `tool-fs-search`（`glob` / `grep`）。
- *
- * 求是把它关了；Claude Code 的工具集里 `glob` 与 `grep` 是核心成员，本包要为它们
- * 提供中文描述，工具本身就必须在。它不读取文件内容，只做路径发现与内容匹配，
- * 所以与 persona 里「凡是你打算修改的东西，都用 `read`」并不冲突 —— 那条约束是
- * 针对读取，不是针对发现。
- * @param text - patch 全文。
- * @returns `tool-fs-search` 行去掉 `disabled: true` 的 patch。
- * @throws 该行找不到或出现多次时。
- */
-export function enableFsSearchRow(text) {
-  const at = text.indexOf(FS_SEARCH_GATED)
-  if (at === -1) throw new Error('tool-fs-search 的 disabled 行找不到，上游布局已变')
-  if (text.indexOf(FS_SEARCH_GATED, at + 1) !== -1) throw new Error('tool-fs-search 行出现多次')
-  const patched = text.slice(0, at) + FS_SEARCH_ENABLED + text.slice(at + FS_SEARCH_GATED.length)
-  // 折回：把老的 gated 形态接回原处必须逐字节还原输入。
-  if (patched.slice(0, at) + FS_SEARCH_GATED + patched.slice(at + FS_SEARCH_ENABLED.length) !== text) {
-    throw new Error('启用 tool-fs-search 触及了该行之外的字节')
-  }
-  return patched
 }
 
 /**
@@ -379,12 +342,10 @@ export function render(source) {
   return replaceHeader(
     appendShadowRow(
       dropShellHintRow(
-        enableFsSearchRow(
-          selectSummaryLanguage(
-            renamePresetLabels(
-              appendEvidenceDiscipline(
-                renamePreset(source),
-              ),
+        selectSummaryLanguage(
+          renamePresetLabels(
+            appendEvidenceDiscipline(
+              renamePreset(source),
             ),
           ),
         ),

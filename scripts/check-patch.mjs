@@ -38,10 +38,10 @@ check(/^        order: 8$/m.test(text), 'order 应为 8，排在求是（7）之
 check(rowBlock(text, 'zcode-shell-hint') === undefined, 'zcode-shell-hint 行应已摘除')
 check(!text.includes("name: 'dsh-zcode-mode/shell-hint'"), 'shell-hint 的模块行应已摘除')
 
-// 3. tool-fs-search 必须启用
+// 3. tool-fs-search 必须保持求是的 disabled：glob / grep 不在本预设的工具面上
 const fsSearch = rowBlock(text, 'tool-fs-search')
 check(fsSearch !== undefined, 'tool-fs-search 行应存在')
-check(fsSearch !== undefined && !fsSearch.includes('disabled: true'), 'tool-fs-search 不应被 gate，glob/grep 要可用')
+check(fsSearch !== undefined && fsSearch.includes('disabled: true'), 'tool-fs-search 应保持 disabled，glob/grep 不应可用')
 
 // 4. 消隐行必须挂上且没被 gate
 const shadow = rowBlock(text, 'qiushi-claude-shadow')

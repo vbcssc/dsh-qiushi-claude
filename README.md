@@ -1,6 +1,6 @@
 # dsh-qiushi-claude
 
-求是模式的 **Claude 版**：求是的 persona、方法论、`crew` 与工具面不变，14 个核心工具改用 Claude Code 风格的中文描述。
+求是模式的 **Claude 版**：求是的 persona、方法论、`crew` 与工具面不变，12 个核心工具改用 Claude Code 风格的中文描述。
 
 ## 它是什么
 
@@ -11,7 +11,7 @@
 | 成分 | 来源 | 是否复制 |
 |---|---|---|
 | persona、方法论、`crew`、工具行 | `dsh-qiushi/cordis.patch.yml` | 整份派生，不改内容 |
-| 14 个工具描述、10 段 `tool:*` 章节处置 | `dsh-claude` 的 `tool-descriptions.js` 与 `shadow.js` | 引用，不复制 |
+| 12 个工具描述、8 段 `tool:*` 章节处置 | `dsh-claude` 的 `tool-descriptions.js` 与 `shadow.js` | 引用，不复制 |
 | 压缩 | 求是的累积式引擎 `compaction-accumulative` | 沿用，不换 |
 
 工具描述的文案只有一份，在 `dsh-claude` 里。改那里，两个预设一起变。
@@ -22,9 +22,9 @@
 
 2. **摘掉 `zcode-shell-hint`**。它在 `system-prompt/assemble` 瀑布里把 `tool:bash` 章节改写成一段固定的英文常量，而本包要把这些章节置空 —— 两者只能留一个，且它在渲染顺序上晚于章节注册，赢的总是它。它修正的那句话（只有非零退出才产生 `[exit code: N]`）已经折进 `dsh-claude` 的 `BASH_DESCRIPTION`，摘掉不丢信息。
 
-3. **加入 `qiushi-claude-shadow`**，把 14 个工具的中文描述与 10 段 `tool:*` 章节的处置挂到 `agent.ctx` 子作用域。
+3. **加入 `qiushi-claude-shadow`**，把 12 个工具的中文描述与 8 段 `tool:*` 章节的处置挂到 `agent.ctx` 子作用域。
 
-此外把 `tool-fs-search`（`glob` / `grep`）从求是的 `disabled: true` 上放开了：Claude Code 的工具集里这两个是核心成员，本包要为它们提供中文描述，工具本身就必须在。它们做的是路径发现与内容匹配、不读取文件内容，所以与 persona 里「凡是你打算修改的东西，都用 `read`」不冲突。
+`tool-fs-search`（`glob` / `grep`）沿用求是的 `disabled: true`：模型本来就在 `bash` 里跑 `grep` 和 `find`，多给两个搜索工具只会让搜索决定多叉一次路，把 `code_search` 的触发率往下拽。按文件名找文件用 `find -name` / `ls`，查单个已知文件里的一行用 shell 的 `grep`。
 
 ## 消隐为什么在 `agent.ctx` 而不是预设作用域
 
@@ -40,10 +40,10 @@
 |---|---|---|
 | 提示词 / persona | Claude Code 的中文提示词 | 求是的 persona + 五条方法论 |
 | 工具面 | 取自求是，但不在 `bash` 里禁 Python | 求是原样：`python_run` + bash 禁调 Python |
-| `glob` / `grep` | 启用 | 启用 |
+| `glob` / `grep` | 禁用 | 禁用 |
 | `crew`（`dispatch_crew`） | 无 | 有 |
 | 压缩 | Claude Code 九段式 + `/compact` | 求是累积式引擎 |
-| 14 个工具描述 | 同一份 | 同一份 |
+| 12 个工具描述 | 同一份 | 同一份 |
 
 ## 用法
 
@@ -54,7 +54,7 @@
 ```sh
 npm run preset    # 从 ../dsh-qiushi/cordis.patch.yml 重新生成 cordis.patch.yml
 npm run check     # 校验产物的约定（身份、摘除、启用、行数）
-npm run unit      # 用假上下文验证 shadow 真的注册了 14 个中文描述
+npm run unit      # 用假上下文验证 shadow 真的注册了 12 个中文描述
 npm run verify    # 上面三步一起跑
 ```
 

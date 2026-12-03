@@ -260,6 +260,7 @@
               applyPatch: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
+            disabled: true
             config:
               sampleOverCapGlobResults: false
           - id: tool-jobs
