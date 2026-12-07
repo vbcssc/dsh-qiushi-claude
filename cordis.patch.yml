@@ -4,7 +4,7 @@
 #   persona / 方法论 / crew / 工具行 : dsh-qiushi/cordis.patch.yml（上游成品，不改）
 #   13 个工具描述与章节处置            : dsh-claude/tool-descriptions.js（引用，不复制）
 #
-# 相对求是预设，只有四处增量：
+# 相对求是预设，只有五处增量：
 #
 # 1. 预设身份换成 qiushi-claude，order 排到求是之后。
 #
@@ -20,6 +20,10 @@
 #    换成 Claude Code 风格的中文描述，同时把 9 段 `tool:*` 章节置空 —— 那些章节
 #    的指引已被工具描述取代。这与 `dsh-claude` 用的是同一个引擎
 #    （`dsh-claude/shadow`），只是预设 id 不同。
+#
+# 5. 追加 `dsh-openocd`：五个 OpenOCD 工具，描述同样走第 4 条的消隐引擎换成中文。
+#    不挂这行，那五段描述会因取不到基定义而静默不生效（shadow.js 只在
+#    `baseDef !== undefined` 时才注册）。
 #
 # 压缩仍用求是的累积式引擎（compaction-accumulative），保留多 checkpoint 累积；
 # 摘要提示词用该引擎的默认档，即 Claude Code 的九段式。
@@ -245,11 +249,10 @@
             name: '@deepseek-ai/dsh-time-context'
           - id: tool-bash
             name: '@deepseek-ai/dsh-tool-bash'
+            disabled: false
           - id: tool-python
             name: 'dsh-tool-python'
-          - id: qiushi-python-guard
-            name: 'dsh-qiushi/python-guard'
-            disabled: false
+            disabled: true
           - id: tool-pwsh
             name: '@deepseek-ai/dsh-tool-pwsh'
             disabled: true
@@ -311,8 +314,8 @@
                 name: 'dsh-compaction-accumulative'
                 config:
                   accumulationRatio: 0.15
-                  summaryDetail: claude-zh-chain
                   maxCheckpoints: 4
+                  summaryDetail: claude-zh-chain
               - id: tool-result-pruner
                 name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
                 config:
@@ -394,4 +397,7 @@
             disabled: true
           - id: qiushi-claude-shadow
             name: 'dsh-qiushi-claude'
+          - id: dsh-openocd
+            name: 'dsh-openocd'
+            config: {}
 

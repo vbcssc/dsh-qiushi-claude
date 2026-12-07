@@ -59,18 +59,24 @@ for (const id of upstream) {
   check(mine.has(id), `上游的 ${id} 行丢失了`)
 }
 
-// 6. 新增的行只有消隐行
+// 6. 新增的行只有消隐行与 OpenOCD 行
+const EXPECTED_ADDITIONS = new Set(['qiushi-claude-shadow', 'dsh-openocd'])
 for (const id of mine) {
-  check(upstream.includes(id) || id === 'qiushi-claude-shadow', `出现了预期外的行 ${id}`)
+  check(upstream.includes(id) || EXPECTED_ADDITIONS.has(id), `出现了预期外的行 ${id}`)
 }
+
+// 6b. OpenOCD 行必须真的在，否则 dsh-claude 里那五段 ocd 描述会静默不生效
+check(mine.has('dsh-openocd'), 'dsh-openocd 行应存在：不挂它，ocd_* 的中文描述取不到基定义')
+check(!/id: dsh-openocd[\s\S]{0,120}?disabled: true/.test(text), 'dsh-openocd 不应被 gate —— 被 gate 等于描述与工具都不生效')
 
 // 7. 压缩仍是求是的累积式引擎，不是 Claude 的九段式
 check(text.includes('compaction-accumulative'), '压缩应沿用求是的累积式引擎')
 check(!text.includes('dsh-claude/compaction'), '不应挂 Claude 的九段式压缩引擎')
 
-// 8. Python 工具与守卫仍在（求是的工具面特征）
-check(text.includes("name: 'dsh-tool-python'"), 'tool-python 行应存在')
-check(text.includes("name: 'dsh-qiushi/python-guard'"), 'python-guard 行应存在')
+// 8. Python 工具与守卫都已摘除：工具行保留但禁用（一个值就能放回），守卫整行删除
+check(text.includes("name: 'dsh-tool-python'"), 'tool-python 行应保留（禁用形态），便于放回')
+check(/name: 'dsh-tool-python'\n\s+disabled: true/.test(text), 'tool-python 行应带 disabled: true')
+check(!text.includes("name: 'dsh-qiushi/python-guard'"), 'python-guard 行不应存在：它的拒绝文案指向已禁用的 python_run')
 
 // 9. 三条证据纪律必须落在 persona 块里（缩进 16），而不是别处
 const personaBlock = text.slice(
@@ -100,4 +106,4 @@ if (deadlines.length > 0) {
 }
 
 console.log('PASS — cordis.patch.yml 满足全部约定')
-console.log(`  上游工具行 ${upstream.length} 个，摘除 1 个（shell-hint），新增 1 个（消隐行），共 ${mine.size} 个`)
+console.log(`  上游工具行 ${upstream.length} 个，摘除 1 个（shell-hint），新增 2 个（消隐行 + dsh-openocd），共 ${mine.size} 个`)
