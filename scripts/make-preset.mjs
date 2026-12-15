@@ -54,6 +54,22 @@ const UPSTREAM = {
 export const SHADOW_ROW_ID = 'qiushi-claude-shadow'
 export const SHADOW_MODULE = 'dsh-qiushi-claude'
 
+/**
+ * 追加的 OpenOCD 工具行。
+ *
+ * 预设若不挂这个插件，`dsh-claude/shadow` 里的 `ocd_*` builder 取不到基定义，
+ * 会静默跳过（shadow.js 里 `baseDef !== undefined` 那一支），于是那五段中文描述
+ * 永远不生效而没有任何提示。所以描述与插件行必须成对存在。
+ *
+ * `allowRaw` 保持默认 true：`dump_image` / `load_image` 这类没有定型工具可替代。
+ */
+export const OCD_ROW_ID = 'dsh-openocd'
+const OCD_ROW = [
+  '          - id: dsh-openocd',
+  "            name: 'dsh-openocd'",
+  '            config: {}',
+].join('\n')
+
 /** 摘掉的 shell-hint 行。 */
 const SHELL_HINT_ROW = [
   '          - id: zcode-shell-hint',
@@ -162,6 +178,28 @@ export function dropShellHintRow(text) {
 }
 
 /**
+ * 追加 OpenOCD 工具行。
+ *
+ * 插在消隐行之前，这样 `qiushi-claude-shadow` 仍是最后一行 —— `appendShadowRow`
+ * 以 reproduce-guard 为锚点插在它后面，两者顺序必须稳定，否则两次生成会字节不一致。
+ * @param text - patch 全文。
+ * @returns 多出 ocd 行的 patch。
+ * @throws 锚点找不到、出现多次，或折回不一致时。
+ */
+export function appendOcdRow(text) {
+  if (text.includes('          - id: ' + OCD_ROW_ID + '\n')) return text
+  const at = text.indexOf(LAST_ROW_ANCHOR)
+  if (at === -1) throw new Error('reproduce-guard 行锚点找不到')
+  if (text.indexOf(LAST_ROW_ANCHOR, at + 1) !== -1) throw new Error('reproduce-guard 行锚点出现多次')
+  const cut = at + LAST_ROW_ANCHOR.length
+  const patched = text.slice(0, cut) + '\n' + OCD_ROW + text.slice(cut)
+  if (patched.replace('\n' + OCD_ROW, '') !== text) {
+    throw new Error('追加 ocd 行触及了插入点之外的字节')
+  }
+  return patched
+}
+
+/**
  * 追加本包的消隐行。
  * @param text - patch 全文。
  * @returns 末尾多一行的 patch。
@@ -204,7 +242,7 @@ export function replaceHeader(text) {
     '#   persona / 方法论 / crew / 工具行 : dsh-qiushi/cordis.patch.yml（上游成品，不改）',
     '#   13 个工具描述与章节处置            : dsh-claude/tool-descriptions.js（引用，不复制）',
     '#',
-    '# 相对求是预设，只有四处增量：',
+    '# 相对求是预设，只有五处增量：',
     '#',
     '# 1. 预设身份换成 qiushi-claude，order 排到求是之后。',
     '#',
@@ -220,6 +258,10 @@ export function replaceHeader(text) {
     '#    换成 Claude Code 风格的中文描述，同时把 9 段 `tool:*` 章节置空 —— 那些章节',
     '#    的指引已被工具描述取代。这与 `dsh-claude` 用的是同一个引擎',
     '#    （`dsh-claude/shadow`），只是预设 id 不同。',
+    '#',
+    '# 5. 追加 `dsh-openocd`：五个 OpenOCD 工具，描述同样走第 4 条的消隐引擎换成中文。',
+    '#    不挂这行，那五段描述会因取不到基定义而静默不生效（shadow.js 只在',
+    '#    `baseDef !== undefined` 时才注册）。',
     '#',
     '# 压缩仍用求是的累积式引擎（compaction-accumulative），保留多 checkpoint 累积；',
     '# 摘要提示词用该引擎的默认档，即 Claude Code 的九段式。',
@@ -341,11 +383,13 @@ export function appendEvidenceDiscipline(text) {
 export function render(source) {
   return replaceHeader(
     appendShadowRow(
-      dropShellHintRow(
-        selectSummaryLanguage(
-          renamePresetLabels(
-            appendEvidenceDiscipline(
-              renamePreset(source),
+      appendOcdRow(
+        dropShellHintRow(
+          selectSummaryLanguage(
+            renamePresetLabels(
+              appendEvidenceDiscipline(
+                renamePreset(source),
+              ),
             ),
           ),
         ),

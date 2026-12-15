@@ -126,6 +126,16 @@ for (const record of registered) {
   check(cjk > 0, `${record.name} 的描述里没有中文`);
 }
 
+// OpenOCD 五个工具必须带反例段。它们不是普通工具：写错 openocd 命令的代价是
+// 板子停在 halt 态、探针被占、或脏数据写进 flash，光说「该用它」不够。
+for (const name of ['ocd_flash', 'ocd_read', 'ocd_reset', 'ocd_session', 'ocd_raw']) {
+  const record = registered.find((r) => r.name === name);
+  check(record !== undefined, `${name} 没有注册`);
+  if (record === undefined) continue;
+  check(/反例/.test(record.description), `${name} 的描述缺少「反例」段`);
+  check(/重要/.test(record.description), `${name} 的描述缺少「重要」段`);
+}
+
 const sectionNames = sections.map((s) => s.name).sort();
 const expectedSections = SHADOWED_PROMPT_SECTIONS.map((s) => s.name).sort();
 check(
